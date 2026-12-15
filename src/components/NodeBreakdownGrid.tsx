@@ -30,7 +30,7 @@ export const NodeBreakdownGrid: React.FC<NodeBreakdownGridProps> = ({
     <section aria-label="Detailed MAGI Node Breakdown" className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#FF6B00]/25 pb-2.5 text-xs">
         <h2 className="font-display font-bold tracking-[0.14em] text-[#FF6B00]">
-          NODE ANALYSIS BREAKDOWN · 各中枢解析記録
+          NODE ANALYSIS BREAKDOWN
         </h2>
         <span className="text-[#EDE8DF]/55">
           {deliberationMode === 'CROSS_EXAMINATION'
@@ -81,9 +81,7 @@ export const NodeBreakdownGrid: React.FC<NodeBreakdownGridProps> = ({
                       className="shrink-0 font-display text-sm font-bold tracking-[0.14em] whitespace-nowrap"
                       style={{ color: accent }}
                     >
-                      {finalRound.vote === 'APPROVE'
-                        ? '承認 APPROVE'
-                        : '否定 REJECT'}
+                      {finalRound.vote === 'APPROVE' ? 'APPROVE' : 'REJECT'}
                     </span>
                   ) : (
                     <span className="shrink-0 text-xs font-semibold tracking-wider text-[#FF6B00] animate-telemetry whitespace-nowrap">

@@ -30,7 +30,7 @@ import {
 } from './types/magi';
 
 const STORAGE_HISTORY_KEY = 'nerv_magi_directive_history_v2';
-const STORAGE_CONFIG_KEY = 'nerv_magi_node_configs_v3';
+const STORAGE_CONFIG_KEY = 'nerv_magi_node_configs_v4';
 
 function createIdleNodes(): Record<NodeId, NodeRuntimeState> {
   return {
@@ -480,7 +480,7 @@ export default function App() {
                 htmlFor="proposal-input"
                 className="font-display text-xs font-bold tracking-[0.16em] text-[#FF6B00]"
               >
-                提議 PROPOSAL · DIRECTIVE INPUT
+                PROPOSAL · DIRECTIVE INPUT
               </label>
 
               {/* Sample Dilemma Presets */}
@@ -622,7 +622,7 @@ export default function App() {
                 >
                   <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
                   <span>
-                    {isRunning ? '審議中 DELIBERATING...' : 'Evaluate Proposal'}
+                    {isRunning ? 'DELIBERATING...' : 'Evaluate Proposal'}
                   </span>
                 </button>
               </div>

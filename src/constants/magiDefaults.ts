@@ -22,7 +22,7 @@ export const GEMINI_MODEL_OPTIONS: { value: string; label: string }[] = [
 export const DEFAULT_NODE_CONFIGS: Record<NodeId, NodeConfig> = {
   'MELCHIOR-1': {
     id: 'MELCHIOR-1',
-    jpLabel: '科学者・論理中枢',
+    jpLabel: 'CORE 01 · ANALYTICAL LOGIC',
     archetype: 'The Logic',
     description:
       'Analytical core modeled after Dr. Naoko Akagi as a scientist. Prioritizes empirical truth, logical consistency, data, probability, and optimal efficiency.',
@@ -32,7 +32,7 @@ export const DEFAULT_NODE_CONFIGS: Record<NodeId, NodeConfig> = {
   },
   'BALTHASAR-2': {
     id: 'BALTHASAR-2',
-    jpLabel: '母親・倫理防護中枢',
+    jpLabel: 'CORE 02 · PROTECTIVE CAUTION',
     archetype: 'The Caution',
     description:
       'Protective core modeled after a mother. Prioritizes preservation of life, human cost, safety, risk mitigation, and long-term stability.',
@@ -42,7 +42,7 @@ export const DEFAULT_NODE_CONFIGS: Record<NodeId, NodeConfig> = {
   },
   'CASPER-3': {
     id: 'CASPER-3',
-    jpLabel: '女性・直観実存中枢',
+    jpLabel: 'CORE 03 · INTUITIVE EMOTION',
     archetype: 'The Emotion',
     description:
       'Intuitive core modeled after Dr. Naoko Akagi as a woman. Operates on instinct, emotional intelligence, hidden motives, and bold individuality.',

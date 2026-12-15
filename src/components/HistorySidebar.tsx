@@ -34,7 +34,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
         <div className="flex items-center justify-between border-b border-[#FF6B00]/30 bg-[#0C0E11] px-4 py-3.5">
           <div>
             <div className="text-[11px] font-medium tracking-[0.14em] text-[#FF6B00]">
-              記録保管庫 · DIRECTIVE ARCHIVE
+              DIRECTIVE ARCHIVE
             </div>
             <h2 className="font-display text-sm font-bold tracking-[0.12em] text-[#EDE8DF] tabular-nums">
               Directive History ({records.length})
@@ -81,7 +81,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = ({
                           isApproved ? 'text-[#00E5A0]' : 'text-[#FF1E2D]'
                         }
                       >
-                        {isApproved ? '承認 APPROVED' : '否定 DENIED'} (
+                        {isApproved ? 'APPROVED' : 'DENIED'} (
                         {rec.approveCount}-{rec.rejectCount})
                       </span>
                       <span className="font-normal text-[#EDE8DF]/45">

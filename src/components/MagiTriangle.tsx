@@ -38,8 +38,8 @@ function resolveNodePalette(state: NodeRuntimeState) {
       glow: 'rgba(255, 107, 0, 0.32)',
       statusText:
         state.phase === 'COMPUTING_R2'
-          ? '審議中 · R2 CROSS-EXAM'
-          : '審議中 · COMPUTING...',
+          ? 'R2 CROSS-EXAM'
+          : 'COMPUTING...',
       textColor: '#FF6B00',
     };
   }
@@ -61,7 +61,7 @@ function resolveNodePalette(state: NodeRuntimeState) {
         border: '#00E5A0',
         surface: 'rgba(0, 229, 160, 0.1)',
         glow: 'rgba(0, 229, 160, 0.28)',
-        statusText: '承認 · APPROVE',
+        statusText: 'APPROVE',
         textColor: '#00E5A0',
       };
     }
@@ -69,7 +69,7 @@ function resolveNodePalette(state: NodeRuntimeState) {
       border: '#FF1E2D',
       surface: 'rgba(255, 30, 45, 0.12)',
       glow: 'rgba(255, 30, 45, 0.32)',
-      statusText: '否定 · REJECT',
+      statusText: 'REJECT',
       textColor: '#FF1E2D',
     };
   }
@@ -261,7 +261,7 @@ export const MagiTriangle: React.FC<MagiTriangleProps> = ({
       {/* Header strip */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[#FF6B00]/20 pb-3 text-xs">
         <div className="font-display font-bold tracking-[0.14em] text-[#FF6B00]">
-          MAGI TRI-CORE SCHEMATIC · 第7実験室中枢
+          MAGI TRI-CORE SCHEMATIC · SECTOR 07
         </div>
         <div className="flex flex-wrap items-center gap-3 text-[#EDE8DF]/60">
           <span>
@@ -392,7 +392,7 @@ export const MagiTriangle: React.FC<MagiTriangleProps> = ({
                 >
                   <div className="bg-[#050505]/95 px-5 py-3.5 text-center">
                     <div className="text-[11px] font-semibold tracking-[0.22em] text-[#EDE8DF]/65">
-                      FINAL VERDICT · 決議結果
+                      FINAL VERDICT · RESOLUTION
                     </div>
                     <div
                       className={`mt-1 font-display text-2xl font-bold tracking-[0.18em] sm:text-3xl ${
@@ -401,9 +401,7 @@ export const MagiTriangle: React.FC<MagiTriangleProps> = ({
                           : 'text-[#FF1E2D]'
                       }`}
                     >
-                      {verdict === 'APPROVED'
-                        ? '承認 APPROVED'
-                        : '否定 DENIED'}
+                      {verdict === 'APPROVED' ? 'APPROVED' : 'DENIED'}
                     </div>
                     <div className="mt-1.5 flex items-center justify-center gap-3 text-xs font-semibold tabular-nums tracking-wider text-[#EDE8DF]/80">
                       <span>
@@ -432,10 +430,10 @@ export const MagiTriangle: React.FC<MagiTriangleProps> = ({
                 >
                   {anyComputing
                     ? activeRound === 2
-                      ? '審議中 · ROUND 2 CROSS-EXAMINATION'
-                      : '審議中 · DELIBERATING'
+                      ? 'ROUND 2 CROSS-EXAMINATION'
+                      : 'DELIBERATING'
                     : isSynthesizing
-                      ? '統合中 · SYNTHESIZING DIRECTIVE'
+                      ? 'SYNTHESIZING DIRECTIVE'
                       : 'CENTRAL VERDICT BUS'}
                 </div>
                 <div className="mt-0.5 text-xs text-[#EDE8DF]/55">
@@ -475,7 +473,7 @@ export const MagiTriangle: React.FC<MagiTriangleProps> = ({
       {(isSynthesizing || synthesis) && (
         <div className="mt-6 border border-[#FF6B00]/35 bg-[#0C0E11] p-4 sm:p-5">
           <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold tracking-[0.14em] text-[#FF6B00]">
-            <span className="font-display">MAGI FINAL DIRECTIVE · 統合指令書</span>
+            <span className="font-display">MAGI FINAL DIRECTIVE</span>
             {isSynthesizing && (
               <span className="animate-telemetry">Synthesizing consensus...</span>
             )}

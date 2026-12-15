@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-display: "Chakra Petch", "Noto Sans JP", sans-serif;
-  --font-mono: "JetBrains Mono", "Noto Sans JP", monospace;
+  --font-display: "Chakra Petch", sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
 }
 
 :root {

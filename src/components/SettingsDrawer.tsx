@@ -38,7 +38,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
         <div className="flex items-center justify-between border-b border-[#FF6B00]/35 bg-[#0C0E11] px-5 py-4">
           <div>
             <div className="text-[11px] font-medium tracking-[0.14em] text-[#FF6B00]">
-              系統設定 · NODE CALIBRATION
+              NODE CALIBRATION
             </div>
             <h2 className="font-display text-sm font-bold tracking-[0.12em] text-[#EDE8DF]">
               Per-Node Models, Temperature &amp; System Prompts
