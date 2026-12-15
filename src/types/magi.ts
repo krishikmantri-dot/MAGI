@@ -1,5 +1,7 @@
 export type NodeId = 'MELCHIOR-1' | 'BALTHASAR-2' | 'CASPER-3';
 
+export type AiProvider = 'gemini' | 'openai';
+
 export type VoteChoice = 'APPROVE' | 'REJECT';
 
 export type VotingMode = 'MAJORITY' | 'UNANIMOUS';
@@ -18,6 +20,7 @@ export interface NodeConfig {
   jpLabel: string;
   archetype: string;
   description: string;
+  provider: AiProvider;
   model: string;
   temperature: number;
   systemInstruction: string;
@@ -33,6 +36,7 @@ export interface NodeVotePayload {
 
 export interface NodeRoundResult extends NodeVotePayload {
   latencyMs: number;
+  providerUsed?: AiProvider;
   modelUsed: string;
   temperatureUsed: number;
 }

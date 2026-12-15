@@ -72,7 +72,9 @@ export const NodeBreakdownGrid: React.FC<NodeBreakdownGridProps> = ({
                       {id}
                     </h3>
                     <div className="mt-0.5 text-xs text-[#EDE8DF]/55">
-                      {config.archetype} · {config.model}
+                      {config.archetype} ·{' '}
+                      {config.provider === 'openai' ? 'ChatGPT' : 'Gemini'} (
+                      {config.model})
                     </div>
                   </div>
 

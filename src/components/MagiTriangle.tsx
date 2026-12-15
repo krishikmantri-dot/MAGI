@@ -198,7 +198,10 @@ const MagiNodeChassis: React.FC<MagiNodeChassisProps> = ({
 
         {/* Footer Metadata */}
         <div className="relative z-10 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px] tabular-nums text-[#EDE8DF]/55">
-          <span className="truncate">{config.model}</span>
+          <span className="truncate">
+            {config.provider === 'openai' ? 'CHATGPT' : 'GEMINI'} ·{' '}
+            {config.model}
+          </span>
           {latest ? (
             <span
               className="shrink-0 font-semibold"

@@ -30,7 +30,7 @@ import {
 } from './types/magi';
 
 const STORAGE_HISTORY_KEY = 'nerv_magi_directive_history_v2';
-const STORAGE_CONFIG_KEY = 'nerv_magi_node_configs_v4';
+const STORAGE_CONFIG_KEY = 'nerv_magi_node_configs_v5';
 
 function createIdleNodes(): Record<NodeId, NodeRuntimeState> {
   return {
@@ -67,19 +67,21 @@ export default function App() {
       const saved = localStorage.getItem(STORAGE_CONFIG_KEY);
       if (saved) {
         const parsed = JSON.parse(saved) as Partial<Record<NodeId, NodeConfig>>;
+        const sanitize = (id: NodeId): NodeConfig => {
+          const merged = { ...DEFAULT_NODE_CONFIGS[id], ...parsed[id] };
+          if (merged.provider !== 'gemini' && merged.provider !== 'openai') {
+            return {
+              ...merged,
+              provider: 'gemini',
+              model: DEFAULT_NODE_CONFIGS[id].model,
+            };
+          }
+          return merged;
+        };
         return {
-          'MELCHIOR-1': {
-            ...DEFAULT_NODE_CONFIGS['MELCHIOR-1'],
-            ...parsed['MELCHIOR-1'],
-          },
-          'BALTHASAR-2': {
-            ...DEFAULT_NODE_CONFIGS['BALTHASAR-2'],
-            ...parsed['BALTHASAR-2'],
-          },
-          'CASPER-3': {
-            ...DEFAULT_NODE_CONFIGS['CASPER-3'],
-            ...parsed['CASPER-3'],
-          },
+          'MELCHIOR-1': sanitize('MELCHIOR-1'),
+          'BALTHASAR-2': sanitize('BALTHASAR-2'),
+          'CASPER-3': sanitize('CASPER-3'),
         };
       }
     } catch {
@@ -400,12 +402,16 @@ export default function App() {
 
     // Final Directive Synthesis
     setIsSynthesizing(true);
+    const synthesisModel =
+      configs['MELCHIOR-1'].provider === 'gemini'
+        ? configs['MELCHIOR-1'].model
+        : 'gemini-4-hydrogen';
     const directive = await synthesizeMagiDirective(
       trimmed,
       votingMode,
       resolved.verdict,
       finalVotes,
-      configs['MELCHIOR-1'].model
+      synthesisModel
     );
     setSynthesis(directive);
     setIsSynthesizing(false);

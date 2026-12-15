@@ -35,6 +35,7 @@ export async function evaluateNodeRound1(
   return postJson<NodeRoundResult>('/api/magi/evaluate-node', {
     nodeId: config.id,
     archetype: config.archetype,
+    provider: config.provider,
     model: config.model,
     temperature: config.temperature,
     systemInstruction: config.systemInstruction,
@@ -52,6 +53,7 @@ export async function evaluateNodeRound2(
   return postJson<NodeRoundResult>('/api/magi/evaluate-node', {
     nodeId: config.id,
     archetype: config.archetype,
+    provider: config.provider,
     model: config.model,
     temperature: config.temperature,
     systemInstruction: config.systemInstruction,
