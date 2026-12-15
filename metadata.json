@@ -1,0 +1,6 @@
+{
+  "name": "MAGI Supercomputer System",
+  "description": "A NERV MAGI tri-core AI decision terminal that evaluates dilemmas in parallel across MELCHIOR-1, BALTHASAR-2, and CASPER-3 using Gemini.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

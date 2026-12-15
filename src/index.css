@@ -1,0 +1,175 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Chakra Petch", "Noto Sans JP", sans-serif;
+  --font-mono: "JetBrains Mono", "Noto Sans JP", monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-void: #050505;
+  --bg-panel: #0a0b0d;
+  --bg-surface: #101216;
+  --nerv-amber: #ff6b00;
+  --nerv-cyan: #00e5a0;
+  --nerv-crimson: #ff1e2d;
+  --nerv-ink: #ede8df;
+}
+
+html,
+body {
+  background-color: var(--bg-void);
+  color: var(--nerv-ink);
+  font-family: var(--font-mono);
+  overflow-x: hidden;
+}
+
+/* Subtle CRT scanline & optical phosphor vignette */
+.crt-scanlines {
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background:
+    linear-gradient(
+      rgba(18, 16, 16, 0) 50%,
+      rgba(0, 0, 0, 0.22) 50%
+    ),
+    radial-gradient(
+      circle at 50% 42%,
+      transparent 62%,
+      rgba(0, 0, 0, 0.52) 100%
+    );
+  background-size: 100% 3px, 100% 100%;
+}
+
+/* Precision engineering coordinate grid */
+.nerv-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 107, 0, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 107, 0, 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Classic NERV diagonal caution stripe bands */
+.hazard-amber {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 107, 0, 0.24),
+    rgba(255, 107, 0, 0.24) 7px,
+    rgba(5, 5, 5, 0.94) 7px,
+    rgba(5, 5, 5, 0.94) 14px
+  );
+}
+
+.hazard-cyan {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(0, 229, 160, 0.24),
+    rgba(0, 229, 160, 0.24) 7px,
+    rgba(5, 5, 5, 0.94) 7px,
+    rgba(5, 5, 5, 0.94) 14px
+  );
+}
+
+.hazard-crimson {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 30, 45, 0.28),
+    rgba(255, 30, 45, 0.28) 7px,
+    rgba(5, 5, 5, 0.94) 7px,
+    rgba(5, 5, 5, 0.94) 14px
+  );
+}
+
+/* Authentic beveled MAGI hexagonal/octagonal chassis silhouettes */
+.clip-balthasar {
+  clip-path: polygon(0 0, 100% 0, 100% 78%, 90% 100%, 10% 100%, 0 78%);
+}
+
+.clip-melchior {
+  clip-path: polygon(0 0, 86% 0, 100% 20%, 100% 100%, 0 100%);
+}
+
+.clip-casper {
+  clip-path: polygon(14% 0, 100% 0, 100% 100%, 0 100%, 0 20%);
+}
+
+.clip-verdict {
+  clip-path: polygon(5% 0%, 95% 0%, 100% 50%, 95% 100%, 5% 100%, 0% 50%);
+}
+
+@keyframes telemetry-flicker {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@keyframes conduit-pulse {
+  from {
+    stroke-dashoffset: 36;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes scan-sweep {
+  0% {
+    transform: translateY(-100%);
+  }
+  100% {
+    transform: translateY(360%);
+  }
+}
+
+.animate-telemetry {
+  animation: telemetry-flicker 0.8s steps(2, end) infinite;
+}
+
+.animate-conduit {
+  stroke-dasharray: 9 9;
+  animation: conduit-pulse 0.85s linear infinite;
+}
+
+.animate-scan {
+  animation: scan-sweep 1.75s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-telemetry,
+  .animate-conduit,
+  .animate-scan {
+    animation: none !important;
+  }
+  .crt-scanlines {
+    opacity: 0.25;
+  }
+}
+
+/* Crisp focus outlines for keyboard accessibility */
+:focus-visible {
+  outline: 2px solid #ff6b00;
+  outline-offset: 2px;
+}
+
+/* Terminal scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #070809;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 107, 0, 0.35);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 107, 0, 0.7);
+}
