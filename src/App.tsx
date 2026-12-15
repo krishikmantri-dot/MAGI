@@ -30,7 +30,7 @@ import {
 } from './types/magi';
 
 const STORAGE_HISTORY_KEY = 'nerv_magi_directive_history_v2';
-const STORAGE_CONFIG_KEY = 'nerv_magi_node_configs_v2';
+const STORAGE_CONFIG_KEY = 'nerv_magi_node_configs_v3';
 
 function createIdleNodes(): Record<NodeId, NodeRuntimeState> {
   return {
