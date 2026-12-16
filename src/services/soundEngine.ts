@@ -90,6 +90,11 @@ class MagiSoundEngine {
       this.playTone(155.56, 0.3, 'sawtooth', 0.042, 0.25);
     }
   }
+
+  public playAbort(): void {
+    this.playTone(370.0, 0.08, 'sawtooth', 0.032, 0);
+    this.playTone(220.0, 0.16, 'sawtooth', 0.035, 0.085);
+  }
 }
 
 export const soundEngine = new MagiSoundEngine();

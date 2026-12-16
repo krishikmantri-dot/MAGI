@@ -1,5 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { OctagonX } from 'lucide-react';
 import {
+  AI_PROVIDER_OPTIONS,
+  PROVIDER_MODEL_OPTIONS,
+} from '../constants/magiDefaults';
+import {
+  AiProvider,
   DeliberationMode,
   FinalVerdict,
   MagiDirectiveSynthesis,
@@ -12,6 +18,9 @@ import {
 interface MagiTriangleProps {
   nodes: Record<NodeId, NodeRuntimeState>;
   configs: Record<NodeId, NodeConfig>;
+  onUpdateNodeConfig: (id: NodeId, patch: Partial<NodeConfig>) => void;
+  onAbortVote: () => void;
+  isRunning: boolean;
   votingMode: VotingMode;
   deliberationMode: DeliberationMode;
   verdict: FinalVerdict | null;
@@ -37,9 +46,7 @@ function resolveNodePalette(state: NodeRuntimeState) {
       surface: 'rgba(255, 107, 0, 0.08)',
       glow: 'rgba(255, 107, 0, 0.32)',
       statusText:
-        state.phase === 'COMPUTING_R2'
-          ? 'R2 CROSS-EXAM'
-          : 'COMPUTING...',
+        state.phase === 'COMPUTING_R2' ? 'R2 CROSS-EXAM' : 'COMPUTING...',
       textColor: '#FF6B00',
     };
   }
@@ -87,6 +94,8 @@ interface MagiNodeChassisProps {
   nodeId: NodeId;
   state: NodeRuntimeState;
   config: NodeConfig;
+  onUpdateNodeConfig: (id: NodeId, patch: Partial<NodeConfig>) => void;
+  isRunning: boolean;
   clipClass: string;
   tick: number;
 }
@@ -95,6 +104,8 @@ const MagiNodeChassis: React.FC<MagiNodeChassisProps> = ({
   nodeId,
   state,
   config,
+  onUpdateNodeConfig,
+  isRunning,
   clipClass,
   tick,
 }) => {
@@ -103,6 +114,18 @@ const MagiNodeChassis: React.FC<MagiNodeChassisProps> = ({
     state.phase === 'COMPUTING_R1' || state.phase === 'COMPUTING_R2';
   const latest = state.round2 ?? state.round1;
   const barPercent = 28 + ((tick * 17 + nodeId.length * 11) % 64);
+  const provider: AiProvider = config.provider === 'openai' ? 'openai' : 'gemini';
+  const modelOptions = PROVIDER_MODEL_OPTIONS[provider];
+  const isPreset = modelOptions.some((opt) => opt.value === config.model);
+
+  const handleSwitchProvider = (nextProvider: AiProvider) => {
+    if (nextProvider === provider || isRunning) return;
+    const defaultModel = PROVIDER_MODEL_OPTIONS[nextProvider][0].value;
+    onUpdateNodeConfig(nodeId, {
+      provider: nextProvider,
+      model: defaultModel,
+    });
+  };
 
   return (
     <div
@@ -114,7 +137,7 @@ const MagiNodeChassis: React.FC<MagiNodeChassisProps> = ({
       }}
     >
       <div
-        className={`relative flex min-h-[164px] flex-col justify-between bg-[#08090B] p-4 sm:p-5 ${clipClass}`}
+        className={`relative flex min-h-[196px] flex-col justify-between bg-[#08090B] p-4 sm:p-5 ${clipClass}`}
       >
         <div
           className="pointer-events-none absolute inset-0 transition-colors duration-200"
@@ -190,28 +213,80 @@ const MagiNodeChassis: React.FC<MagiNodeChassisProps> = ({
               {state.errorMessage || 'Node evaluation failed.'}
             </p>
           ) : (
-            <p className="text-xs leading-relaxed text-[#EDE8DF]/45">
+            <p className="line-clamp-2 text-xs leading-relaxed text-[#EDE8DF]/45">
               {config.description}
             </p>
           )}
         </div>
 
-        {/* Footer Metadata */}
-        <div className="relative z-10 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5 text-[11px] tabular-nums text-[#EDE8DF]/55">
-          <span className="truncate">
-            {config.provider === 'openai' ? 'CHATGPT' : 'GEMINI'} ·{' '}
-            {config.model}
-          </span>
-          {latest ? (
-            <span
-              className="shrink-0 font-semibold"
-              style={{ color: palette.textColor }}
+        {/* Inline Provider & Model Bar + Telemetry Footer */}
+        <div className="relative z-10 space-y-2 border-t border-white/10 pt-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {/* Direct Gemini / OpenAI Switch */}
+            <div
+              role="group"
+              aria-label={`${nodeId} AI provider`}
+              className="inline-flex border border-[#FF6B00]/40 bg-[#050505]"
             >
-              {latest.confidence}% · {latest.latencyMs}ms
+              {AI_PROVIDER_OPTIONS.map((opt) => {
+                const active = provider === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    disabled={isRunning}
+                    onClick={() => handleSwitchProvider(opt.value)}
+                    aria-pressed={active}
+                    className={`min-h-[30px] px-2.5 py-1 font-display text-[11px] font-bold tracking-wider whitespace-nowrap transition-colors disabled:opacity-50 ${
+                      active
+                        ? 'bg-[#FF6B00] text-black'
+                        : 'text-[#EDE8DF]/65 hover:text-[#FF6B00]'
+                    }`}
+                  >
+                    {opt.value === 'openai' ? 'OPENAI' : 'GEMINI'}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Inline Model Selector */}
+            <select
+              aria-label={`${nodeId} model`}
+              disabled={isRunning}
+              value={isPreset ? config.model : '__custom__'}
+              onChange={(e) => {
+                if (e.target.value !== '__custom__') {
+                  onUpdateNodeConfig(nodeId, { model: e.target.value });
+                }
+              }}
+              className="min-h-[30px] max-w-[175px] truncate border border-white/15 bg-[#050505] px-2 py-1 text-[11px] text-[#EDE8DF]/85 outline-none focus:border-[#FF6B00] disabled:opacity-50"
+            >
+              {modelOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.value}
+                </option>
+              ))}
+              {!isPreset && (
+                <option value="__custom__">{config.model}</option>
+              )}
+            </select>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 text-[11px] tabular-nums text-[#EDE8DF]/50">
+            <span className="truncate">
+              {provider === 'openai' ? 'OpenAI ChatGPT' : 'Google Gemini'}
             </span>
-          ) : (
-            <span className="shrink-0">Ready</span>
-          )}
+            {latest ? (
+              <span
+                className="shrink-0 font-semibold"
+                style={{ color: palette.textColor }}
+              >
+                {latest.confidence}% · {latest.latencyMs}ms
+              </span>
+            ) : (
+              <span className="shrink-0">Ready</span>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -221,6 +296,9 @@ const MagiNodeChassis: React.FC<MagiNodeChassisProps> = ({
 export const MagiTriangle: React.FC<MagiTriangleProps> = ({
   nodes,
   configs,
+  onUpdateNodeConfig,
+  onAbortVote,
+  isRunning,
   votingMode,
   deliberationMode,
   verdict,
@@ -289,75 +367,70 @@ export const MagiTriangle: React.FC<MagiTriangleProps> = ({
       <div className="relative mx-auto max-w-5xl py-2">
         {/* Desktop SVG Circuit Bus */}
         <svg
-          viewBox="0 0 1000 540"
+          viewBox="0 0 1000 560"
           className="pointer-events-none absolute inset-0 hidden h-full w-full lg:block"
           preserveAspectRatio="none"
           aria-hidden="true"
         >
-          {/* Top -> Bottom-Left conduit */}
           <line
             x1="445"
-            y1="158"
+            y1="168"
             x2="250"
-            y2="352"
+            y2="365"
             stroke={anyComputing ? '#FF6B00' : balthasarStroke}
             strokeWidth="2"
             strokeOpacity="0.7"
             className={anyComputing ? 'animate-conduit' : ''}
           />
-          {/* Top -> Bottom-Right conduit */}
           <line
             x1="555"
-            y1="158"
+            y1="168"
             x2="750"
-            y2="352"
+            y2="365"
             stroke={anyComputing ? '#FF6B00' : casperStroke}
             strokeWidth="2"
             strokeOpacity="0.7"
             className={anyComputing ? 'animate-conduit' : ''}
           />
-          {/* Bottom-Left <-> Bottom-Right conduit */}
           <line
             x1="340"
-            y1="445"
+            y1="460"
             x2="660"
-            y2="445"
+            y2="460"
             stroke={anyComputing ? '#FF6B00' : melchiorStroke}
             strokeWidth="2"
             strokeOpacity="0.7"
             className={anyComputing ? 'animate-conduit' : ''}
           />
-          {/* Spokes into Central Verdict Bus */}
           <line
             x1="500"
-            y1="175"
+            y1="185"
             x2="500"
-            y2="215"
+            y2="225"
             stroke={verdictStroke}
             strokeWidth="2"
             strokeOpacity="0.75"
           />
           <line
             x1="345"
-            y1="365"
+            y1="380"
             x2="410"
-            y2="310"
+            y2="322"
             stroke={melchiorStroke}
             strokeWidth="1.75"
             strokeOpacity="0.6"
           />
           <line
             x1="655"
-            y1="365"
+            y1="380"
             x2="590"
-            y2="310"
+            y2="322"
             stroke={casperStroke}
             strokeWidth="1.75"
             strokeOpacity="0.6"
           />
-          {/* Inner Geometric Reference Triangle */}
           <polygon
-            points="500,192 648,382 352,382"
+            points="500,202 648,395 352,395"
             fill="none"
             stroke={verdictStroke}
             strokeWidth="1.2"
@@ -368,11 +441,13 @@ export const MagiTriangle: React.FC<MagiTriangleProps> = ({
 
         <div className="relative z-10 flex flex-col items-center gap-5">
           {/* TOP NODE: BALTHASAR-2 */}
-          <div className="w-full max-w-[400px]">
+          <div className="w-full max-w-[420px]">
             <MagiNodeChassis
               nodeId="BALTHASAR-2"
               state={nodes['BALTHASAR-2']}
               config={configs['BALTHASAR-2']}
+              onUpdateNodeConfig={onUpdateNodeConfig}
+              isRunning={isRunning}
               clipClass="clip-balthasar"
               tick={tick}
             />
@@ -446,24 +521,42 @@ export const MagiTriangle: React.FC<MagiTriangleProps> = ({
                 </div>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={onAbortVote}
+              disabled={!isRunning}
+              className={`mt-3 inline-flex min-h-[38px] items-center gap-2 border px-4 py-1.5 font-display text-xs font-bold uppercase tracking-[0.14em] whitespace-nowrap transition-colors ${
+                isRunning
+                  ? 'border-[#FF1E2D] bg-[#FF1E2D]/16 text-[#FF1E2D] shadow-[0_0_16px_rgba(255,30,45,0.28)] hover:bg-[#FF1E2D] hover:text-white'
+                  : 'cursor-not-allowed border-white/15 bg-[#0A0B0D] text-[#EDE8DF]/30'
+              }`}
+            >
+              <OctagonX className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Abort Vote</span>
+            </button>
           </div>
 
           {/* BOTTOM ROW: MELCHIOR-1 (Left) and CASPER-3 (Right) */}
           <div className="grid w-full grid-cols-1 gap-5 lg:grid-cols-2 lg:gap-14">
-            <div className="w-full lg:ml-auto lg:max-w-[410px]">
+            <div className="w-full lg:ml-auto lg:max-w-[420px]">
               <MagiNodeChassis
                 nodeId="MELCHIOR-1"
                 state={nodes['MELCHIOR-1']}
                 config={configs['MELCHIOR-1']}
+                onUpdateNodeConfig={onUpdateNodeConfig}
+                isRunning={isRunning}
                 clipClass="clip-melchior"
                 tick={tick}
               />
             </div>
-            <div className="w-full lg:mr-auto lg:max-w-[410px]">
+            <div className="w-full lg:mr-auto lg:max-w-[420px]">
               <MagiNodeChassis
                 nodeId="CASPER-3"
                 state={nodes['CASPER-3']}
                 config={configs['CASPER-3']}
+                onUpdateNodeConfig={onUpdateNodeConfig}
+                isRunning={isRunning}
                 clipClass="clip-casper"
                 tick={tick}
               />

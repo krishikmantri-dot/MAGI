@@ -18,16 +18,18 @@ const VOTE_JSON_SCHEMA = {
     },
     stance_summary: {
       type: 'string',
-      description: 'One concise sentence summarizing the verdict.',
+      description:
+        'Ultra-concise 1-sentence verdict summary (strictly 12 words max).',
     },
     reasoning: {
       type: 'string',
       description:
-        'Detailed 2 to 4 sentence analysis strictly in this node voice and cognitive framework.',
+        'Punchy analysis strictly in this node voice (strictly 25 words max so total answer never exceeds 45 words).',
     },
     key_factor: {
       type: 'string',
-      description: 'The single most decisive factor behind this vote.',
+      description:
+        'The single decisive factor behind this vote (strictly 6 words max).',
     },
   },
   required: ['vote', 'confidence', 'stance_summary', 'reasoning', 'key_factor'],
@@ -130,6 +132,20 @@ export interface SynthesizeBody {
 export interface ApiResult {
   status: number;
   body: Record<string, unknown>;
+}
+
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  return trimmed ? trimmed.split(/\s+/).length : 0;
+}
+
+function truncateWords(text: string, maxWords: number): string {
+  const trimmed = text.trim();
+  if (!trimmed || maxWords <= 0) return '';
+  const words = trimmed.split(/\s+/);
+  if (words.length <= maxWords) return trimmed;
+  const sliced = words.slice(0, maxWords).join(' ').replace(/[,;:\-]+$/, '');
+  return /[.!?]$/.test(sliced) ? sliced : `${sliced}...`;
 }
 
 function parseJsonResponse<T>(rawText: string | undefined): T {
@@ -444,7 +460,7 @@ export async function handleEvaluateNode(rawBody: unknown): Promise<ApiResult> {
         peerBriefing,
         ``,
         `ROUND 2 TASK:`,
-        `Critically evaluate your peer nodes' arguments strictly through your own cognitive pattern. If a peer raised a decisive consideration that outweighs your Round 1 basis, FLIP your vote. Otherwise, STAND FIRM and explicitly counter or incorporate the strongest peer point in your 2-4 sentence reasoning. Return valid JSON matching the required schema.`,
+        `Evaluate your peers' arguments through your cognitive lens. Flip your vote if convinced; otherwise stand firm. STRICT LIMIT: Your entire answer across stance_summary + reasoning + key_factor MUST NOT exceed 45 words total (aim for ~10 words stance_summary, ~25 words reasoning, ~6 words key_factor). Return valid JSON.`,
       ].join('\n');
     } else {
       promptText = [
@@ -456,7 +472,7 @@ export async function handleEvaluateNode(rawBody: unknown): Promise<ApiResult> {
         proposal,
         `"""`,
         ``,
-        `Cast your binary vote ("APPROVE" or "REJECT"), confidence (0-100), one-sentence stance_summary, 2-4 sentence reasoning strictly in your cognitive pattern, and single decisive key_factor. Return valid JSON matching the required schema.`,
+        `Cast your binary vote ("APPROVE" or "REJECT"), confidence (0-100), stance_summary, reasoning in your cognitive pattern, and key_factor. STRICT LIMIT: Your entire answer across stance_summary + reasoning + key_factor MUST NOT exceed 45 words total (aim for ~10 words stance_summary, ~25 words reasoning, ~6 words key_factor). Return valid JSON.`,
       ].join('\n');
     }
 
@@ -464,6 +480,7 @@ export async function handleEvaluateNode(rawBody: unknown): Promise<ApiResult> {
       systemInstruction,
       '',
       buildTemperatureGuidance(temperature),
+      'HARD BREVITY RULE: Total combined words across stance_summary, reasoning, and key_factor must be 45 words or fewer.',
     ]
       .filter(Boolean)
       .join('\n');
@@ -496,14 +513,26 @@ export async function handleEvaluateNode(rawBody: unknown): Promise<ApiResult> {
       ? Math.max(0, Math.min(100, Math.round(rawConf)))
       : 50;
 
+    const rawStance = String(parsed.stance_summary || '').trim();
+    const rawKeyFactor = String(parsed.key_factor || '').trim();
+    const rawReasoning = String(parsed.reasoning || '').trim();
+
+    const cappedKeyFactor = truncateWords(rawKeyFactor, 8);
+    const cappedStance = truncateWords(rawStance, 14);
+    const remainingForReasoning = Math.max(
+      10,
+      45 - countWords(cappedKeyFactor) - countWords(cappedStance)
+    );
+    const cappedReasoning = truncateWords(rawReasoning, remainingForReasoning);
+
     return {
       status: 200,
       body: {
         vote: normalizedVote,
         confidence,
-        stance_summary: String(parsed.stance_summary || '').trim(),
-        reasoning: String(parsed.reasoning || '').trim(),
-        key_factor: String(parsed.key_factor || '').trim(),
+        stance_summary: cappedStance,
+        reasoning: cappedReasoning,
+        key_factor: cappedKeyFactor,
         latencyMs: Date.now() - startedAt,
         providerUsed: provider,
         modelUsed: model,

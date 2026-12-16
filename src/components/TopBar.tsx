@@ -109,7 +109,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               }`}
               aria-hidden="true"
             />
-            <span className="hidden sm:inline">Node Settings</span>
+            <span>Node Settings</span>
           </button>
         </nav>
       </div>

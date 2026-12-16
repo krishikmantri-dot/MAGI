@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Play, RotateCcw } from 'lucide-react';
 import { HistorySidebar } from './components/HistorySidebar';
 import { MagiTriangle } from './components/MagiTriangle';
@@ -123,6 +123,28 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [activeRecordId, setActiveRecordId] = useState<string | null>(null);
+  const [providerAvailability, setProviderAvailability] = useState<{
+    gemini: boolean;
+    openai: boolean;
+  } | null>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const runIdRef = useRef(0);
+
+  useEffect(() => {
+    fetch('/api/health')
+      .then((res) => res.json())
+      .then((data: { providers?: { gemini?: boolean; openai?: boolean } }) => {
+        if (data?.providers) {
+          setProviderAvailability({
+            gemini: Boolean(data.providers.gemini),
+            openai: Boolean(data.providers.openai),
+          });
+        }
+      })
+      .catch(() => {
+        // Ignore health probe errors
+      });
+  }, []);
 
   useEffect(() => {
     try {
@@ -214,6 +236,22 @@ export default function App() {
     });
   }, [votingMode, isRunning, nodes, currentFinalVotes]);
 
+  const handleAbortVote = () => {
+    if (!isRunning) return;
+    runIdRef.current += 1;
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    soundEngine.playAbort();
+    setIsRunning(false);
+    setIsSynthesizing(false);
+    setActiveRound(0);
+    setNodes(createIdleNodes());
+    setVerdict(null);
+    setVoteTally({ approve: 0, reject: 0 });
+    setSynthesis(null);
+    setGlobalError('Vote aborted.');
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = proposal.trim();
@@ -221,6 +259,11 @@ export default function App() {
       setGlobalError('Enter a question, dilemma, or proposal to evaluate.');
       return;
     }
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const currentRunId = ++runIdRef.current;
 
     setGlobalError(null);
     setIsRunning(true);
@@ -266,7 +309,14 @@ export default function App() {
     await Promise.all(
       ALL_NODE_IDS.map(async (id) => {
         try {
-          const result = await evaluateNodeRound1(configs[id], trimmed);
+          const result = await evaluateNodeRound1(
+            configs[id],
+            trimmed,
+            controller.signal
+          );
+          if (controller.signal.aborted || runIdRef.current !== currentRunId) {
+            return;
+          }
           r1Results[id] = result;
 
           if (deliberationMode === 'DIRECT') {
@@ -280,6 +330,9 @@ export default function App() {
           };
           setNodes({ ...workingNodes });
         } catch (err) {
+          if (controller.signal.aborted || runIdRef.current !== currentRunId) {
+            return;
+          }
           r1Failed = true;
           const message =
             err instanceof Error ? err.message : 'Node evaluation failed.';
@@ -293,6 +346,10 @@ export default function App() {
       })
     );
 
+    if (controller.signal.aborted || runIdRef.current !== currentRunId) {
+      return;
+    }
+
     if (
       r1Failed ||
       !r1Results['MELCHIOR-1'] ||
@@ -304,6 +361,7 @@ export default function App() {
       );
       setIsRunning(false);
       setActiveRound(0);
+      abortControllerRef.current = null;
       return;
     }
 
@@ -341,8 +399,12 @@ export default function App() {
               configs[id],
               trimmed,
               r1Results[id]!,
-              peers
+              peers,
+              controller.signal
             );
+            if (controller.signal.aborted || runIdRef.current !== currentRunId) {
+              return;
+            }
             r2Results[id] = result;
             soundEngine.playNodeLock(result.vote);
 
@@ -355,6 +417,9 @@ export default function App() {
             };
             setNodes({ ...workingNodes });
           } catch (err) {
+            if (controller.signal.aborted || runIdRef.current !== currentRunId) {
+              return;
+            }
             r2Failed = true;
             const message =
               err instanceof Error
@@ -370,6 +435,10 @@ export default function App() {
         })
       );
 
+      if (controller.signal.aborted || runIdRef.current !== currentRunId) {
+        return;
+      }
+
       if (
         r2Failed ||
         !r2Results['MELCHIOR-1'] ||
@@ -381,6 +450,7 @@ export default function App() {
         );
         setIsRunning(false);
         setActiveRound(0);
+        abortControllerRef.current = null;
         return;
       }
 
@@ -406,34 +476,49 @@ export default function App() {
       configs['MELCHIOR-1'].provider === 'gemini'
         ? configs['MELCHIOR-1'].model
         : 'gemini-4-hydrogen';
-    const directive = await synthesizeMagiDirective(
-      trimmed,
-      votingMode,
-      resolved.verdict,
-      finalVotes,
-      synthesisModel
-    );
-    setSynthesis(directive);
-    setIsSynthesizing(false);
-    setIsRunning(false);
-    setActiveRound(0);
+    try {
+      const directive = await synthesizeMagiDirective(
+        trimmed,
+        votingMode,
+        resolved.verdict,
+        finalVotes,
+        synthesisModel,
+        controller.signal
+      );
+      if (controller.signal.aborted || runIdRef.current !== currentRunId) {
+        return;
+      }
+      setSynthesis(directive);
+      setIsSynthesizing(false);
+      setIsRunning(false);
+      setActiveRound(0);
+      abortControllerRef.current = null;
 
-    // Persist record to Directive History
-    const record: DeliberationRecord = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      timestamp: Date.now(),
-      proposal: trimmed,
-      votingMode,
-      deliberationMode,
-      verdict: resolved.verdict,
-      approveCount: resolved.approveCount,
-      rejectCount: resolved.rejectCount,
-      nodes: { ...workingNodes },
-      synthesis: directive,
-    };
+      // Persist record to Directive History
+      const record: DeliberationRecord = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        timestamp: Date.now(),
+        proposal: trimmed,
+        votingMode,
+        deliberationMode,
+        verdict: resolved.verdict,
+        approveCount: resolved.approveCount,
+        rejectCount: resolved.rejectCount,
+        nodes: { ...workingNodes },
+        synthesis: directive,
+      };
 
-    setHistory((prev) => [record, ...prev].slice(0, 40));
-    setActiveRecordId(record.id);
+      setHistory((prev) => [record, ...prev].slice(0, 40));
+      setActiveRecordId(record.id);
+    } catch {
+      if (controller.signal.aborted || runIdRef.current !== currentRunId) {
+        return;
+      }
+      setIsSynthesizing(false);
+      setIsRunning(false);
+      setActiveRound(0);
+      abortControllerRef.current = null;
+    }
   };
 
   return (
@@ -472,6 +557,7 @@ export default function App() {
         configs={configs}
         onUpdateNodeConfig={handleUpdateNodeConfig}
         onResetDefaults={handleResetDefaults}
+        providerAvailability={providerAvailability}
       />
 
       <main className="mx-auto max-w-[1440px] space-y-6 px-4 py-6 sm:px-6">
@@ -640,6 +726,9 @@ export default function App() {
         <MagiTriangle
           nodes={nodes}
           configs={configs}
+          onUpdateNodeConfig={handleUpdateNodeConfig}
+          onAbortVote={handleAbortVote}
+          isRunning={isRunning}
           votingMode={votingMode}
           deliberationMode={deliberationMode}
           verdict={verdict}

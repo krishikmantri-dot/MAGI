@@ -84,7 +84,7 @@ body {
 
 /* Authentic beveled MAGI hexagonal/octagonal chassis silhouettes */
 .clip-balthasar {
-  clip-path: polygon(0 0, 100% 0, 100% 78%, 90% 100%, 10% 100%, 0 78%);
+  clip-path: polygon(0 0, 100% 0, 100% 86%, 94% 100%, 6% 100%, 0 86%);
 }
 
 .clip-melchior {

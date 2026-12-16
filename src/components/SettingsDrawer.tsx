@@ -14,6 +14,7 @@ interface SettingsDrawerProps {
   configs: Record<NodeId, NodeConfig>;
   onUpdateNodeConfig: (id: NodeId, patch: Partial<NodeConfig>) => void;
   onResetDefaults: () => void;
+  providerAvailability: { gemini: boolean; openai: boolean } | null;
 }
 
 export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
@@ -22,6 +23,7 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
   configs,
   onUpdateNodeConfig,
   onResetDefaults,
+  providerAvailability,
 }) => {
   const [customModelNodes, setCustomModelNodes] = useState<
     Record<NodeId, boolean>
@@ -65,14 +67,42 @@ export const SettingsDrawer: React.FC<SettingsDrawerProps> = ({
 
         {/* Body */}
         <div className="flex-1 space-y-5 overflow-y-auto p-5">
-          <div className="border border-[#FF6B00]/30 bg-[#0C0E11] p-3.5 text-xs leading-relaxed text-[#EDE8DF]/75">
-            Assign each MAGI core independently to{' '}
-            <strong className="text-[#EDE8DF]">Google Gemini</strong> or{' '}
-            <strong className="text-[#EDE8DF]">OpenAI (ChatGPT)</strong>. API
-            keys are stored securely on the server via AI Studio&apos;s{' '}
-            <strong className="text-[#FF6B00]">Settings &gt; Secrets</strong>{' '}
-            panel (<code className="text-[#EDE8DF]">GEMINI_API_KEY</code> and{' '}
-            <code className="text-[#EDE8DF]">OPENAI_API_KEY</code>).
+          <div className="space-y-2.5 border border-[#FF6B00]/30 bg-[#0C0E11] p-3.5 text-xs leading-relaxed text-[#EDE8DF]/75">
+            <p>
+              Assign each MAGI core independently to{' '}
+              <strong className="text-[#EDE8DF]">Google Gemini</strong> or{' '}
+              <strong className="text-[#EDE8DF]">OpenAI (ChatGPT)</strong>. API
+              keys are stored securely on the server via environment variables /
+              Secrets (<code className="text-[#EDE8DF]">GEMINI_API_KEY</code>{' '}
+              and <code className="text-[#EDE8DF]">OPENAI_API_KEY</code>).
+            </p>
+            {providerAvailability && (
+              <div className="flex flex-wrap items-center gap-4 border-t border-white/10 pt-2 text-[11px] font-semibold">
+                <span
+                  className={
+                    providerAvailability.gemini
+                      ? 'text-[#00E5A0]'
+                      : 'text-[#FF1E2D]'
+                  }
+                >
+                  GEMINI_API_KEY:{' '}
+                  {providerAvailability.gemini ? 'Configured' : 'Not Configured'}
+                </span>
+                <span aria-hidden="true" className="text-[#EDE8DF]/30">
+                  ·
+                </span>
+                <span
+                  className={
+                    providerAvailability.openai
+                      ? 'text-[#00E5A0]'
+                      : 'text-[#FF6B00]'
+                  }
+                >
+                  OPENAI_API_KEY:{' '}
+                  {providerAvailability.openai ? 'Configured' : 'Not Configured'}
+                </span>
+              </div>
+            )}
           </div>
 
           {ALL_NODE_IDS.map((id) => {

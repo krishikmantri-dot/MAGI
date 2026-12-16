@@ -8,11 +8,16 @@ import {
   VotingMode,
 } from '../types/magi';
 
-async function postJson<T>(url: string, body: unknown): Promise<T> {
+async function postJson<T>(
+  url: string,
+  body: unknown,
+  signal?: AbortSignal
+): Promise<T> {
   const response = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
+    signal,
   });
 
   const payload = (await response.json().catch(() => ({}))) as {
@@ -30,38 +35,48 @@ async function postJson<T>(url: string, body: unknown): Promise<T> {
 
 export async function evaluateNodeRound1(
   config: NodeConfig,
-  proposal: string
+  proposal: string,
+  signal?: AbortSignal
 ): Promise<NodeRoundResult> {
-  return postJson<NodeRoundResult>('/api/magi/evaluate-node', {
-    nodeId: config.id,
-    archetype: config.archetype,
-    provider: config.provider,
-    model: config.model,
-    temperature: config.temperature,
-    systemInstruction: config.systemInstruction,
-    proposal,
-    round: 1,
-  });
+  return postJson<NodeRoundResult>(
+    '/api/magi/evaluate-node',
+    {
+      nodeId: config.id,
+      archetype: config.archetype,
+      provider: config.provider,
+      model: config.model,
+      temperature: config.temperature,
+      systemInstruction: config.systemInstruction,
+      proposal,
+      round: 1,
+    },
+    signal
+  );
 }
 
 export async function evaluateNodeRound2(
   config: NodeConfig,
   proposal: string,
   ownRound1: NodeRoundResult,
-  peers: PeerArgumentInput[]
+  peers: PeerArgumentInput[],
+  signal?: AbortSignal
 ): Promise<NodeRoundResult> {
-  return postJson<NodeRoundResult>('/api/magi/evaluate-node', {
-    nodeId: config.id,
-    archetype: config.archetype,
-    provider: config.provider,
-    model: config.model,
-    temperature: config.temperature,
-    systemInstruction: config.systemInstruction,
-    proposal,
-    round: 2,
-    ownRound1,
-    peers,
-  });
+  return postJson<NodeRoundResult>(
+    '/api/magi/evaluate-node',
+    {
+      nodeId: config.id,
+      archetype: config.archetype,
+      provider: config.provider,
+      model: config.model,
+      temperature: config.temperature,
+      systemInstruction: config.systemInstruction,
+      proposal,
+      round: 2,
+      ownRound1,
+      peers,
+    },
+    signal
+  );
 }
 
 export function resolveMagiVerdict(
@@ -91,17 +106,25 @@ export async function synthesizeMagiDirective(
   votingMode: VotingMode,
   verdict: FinalVerdict,
   finalVotes: Record<NodeId, NodeRoundResult>,
-  model = 'gemini-4-hydrogen'
+  model = 'gemini-4-hydrogen',
+  signal?: AbortSignal
 ): Promise<MagiDirectiveSynthesis> {
   try {
-    return await postJson<MagiDirectiveSynthesis>('/api/magi/synthesize', {
-      proposal,
-      votingMode,
-      verdict,
-      finalVotes,
-      model,
-    });
-  } catch {
+    return await postJson<MagiDirectiveSynthesis>(
+      '/api/magi/synthesize',
+      {
+        proposal,
+        votingMode,
+        verdict,
+        finalVotes,
+        model,
+      },
+      signal
+    );
+  } catch (err) {
+    if (signal?.aborted || (err instanceof Error && err.name === 'AbortError')) {
+      throw err;
+    }
     // Deterministic combiner fallback if synthesis step fails after triad lock-in
     const prevailingVote = verdict === 'APPROVED' ? 'APPROVE' : 'REJECT';
     const nodeIds = Object.keys(finalVotes) as NodeId[];
